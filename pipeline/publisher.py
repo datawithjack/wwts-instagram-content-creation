@@ -1,4 +1,5 @@
 """Instagram publishing via Cloudflare R2 + Meta Graph API."""
+import functools
 import os
 import time
 import uuid
@@ -8,6 +9,34 @@ import boto3
 import requests
 
 GRAPH_API_BASE = "https://graph.facebook.com/v22.0"
+
+
+class TokenExpiredError(RuntimeError):
+    """META_ACCESS_TOKEN was rejected (Graph error 190)."""
+
+
+def _token_guard(fn):
+    """Turn a Graph error 190 into a TokenExpiredError plus a GitHub alert."""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except requests.HTTPError as e:
+            try:
+                err = e.response.json().get("error", {})
+            except Exception:
+                raise e
+            if err.get("code") != 190:
+                raise
+            from pipeline.token_refresh import raise_alert
+            msg = (f"Meta access token rejected (Graph error 190, subcode "
+                   f"{err.get('error_subcode')}): {err.get('message', '')}")
+            try:
+                raise_alert("Publish failed: Meta access token rejected", msg)
+            except Exception as alert_err:
+                print(f"Could not raise token alert: {alert_err}")
+            raise TokenExpiredError(msg) from e
+    return wrapper
 
 
 def _get_r2_client():
@@ -281,6 +310,7 @@ def create_scheduled_container(
     return resp.json()["id"]
 
 
+@_token_guard
 def schedule_post(
     file_path: str, caption: str, publish_time: "datetime"
 ) -> dict:
@@ -370,6 +400,7 @@ def create_carousel_container(children_ids: list[str], caption: str) -> str:
     return resp.json()["id"]
 
 
+@_token_guard
 def publish_carousel(file_paths: list[str], caption: str) -> dict:
     """Full carousel publish: upload all to R2 -> child containers -> carousel -> wait -> publish -> cleanup."""
     media_urls = []
@@ -436,6 +467,7 @@ def _is_video(file_path: str) -> bool:
     return ext in (".mp4", ".webm", ".mov")
 
 
+@_token_guard
 def publish(file_path: str, caption: str) -> dict:
     """Full publish flow: upload to R2 -> create container -> wait -> publish -> cleanup."""
     media_url = upload_to_r2(file_path)
