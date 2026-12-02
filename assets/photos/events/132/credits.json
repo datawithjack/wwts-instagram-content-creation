@@ -1,29 +1,59 @@
 {
-  "_comment": "Photographer per photo, from the filename (no EXIF/XMP credit in the files). Handle unconfirmed.",
+  "_comment": "Photographer per photo. Fish Bowl Diaries named in every filename; handle confirmed by the owner 2026-12-02.",
   "52": {
-    "photographer": "",
-    "handle": "",
+    "photographer": "Fish Bowl Diaries",
+    "handle": "@fishbowldiaries",
     "source_file": "CH26_wv_HI101_Fish-Bowl-Diaries-801.jpg",
-    "note": "UNTAGGED - credit unconfirmed"
+    "confirmed": true,
+    "via": "user"
   },
   "97": {
     "photographer": "Fish Bowl Diaries",
-    "handle": "",
+    "handle": "@fishbowldiaries",
     "source_file": "CH26_wv_E334_Fish-Bowl-Diaries-444.jpg",
-    "confirmed": false,
-    "via": "filename"
+    "confirmed": true,
+    "via": "user"
   },
   "68": {
     "photographer": "Fish Bowl Diaries",
-    "handle": "",
+    "handle": "@fishbowldiaries",
     "source_file": "CH26_wv_BRA105_Fish-Bowl-Diaries-514.jpg",
-    "confirmed": false,
-    "via": "filename"
+    "confirmed": true,
+    "via": "user"
   },
   "47": {
-    "photographer": "",
-    "handle": "",
+    "photographer": "Fish Bowl Diaries",
+    "handle": "@fishbowldiaries",
     "source_file": "CH26_wv_I676_Fish-Bowl-Diaries-740.jpg",
-    "note": "UNTAGGED - credit unconfirmed"
+    "confirmed": true,
+    "via": "user"
+  },
+  "14": {
+    "photographer": "Fish Bowl Diaries",
+    "handle": "@fishbowldiaries",
+    "source_file": "CH26_wv_F293_Fish-Bowl-Diaries-561.jpg",
+    "confirmed": true,
+    "via": "user"
+  },
+  "7": {
+    "photographer": "Fish Bowl Diaries",
+    "handle": "@fishbowldiaries",
+    "source_file": "CH26_wv_G209_Fish-Bowl-Diaries-558.jpg",
+    "confirmed": true,
+    "via": "user"
+  },
+  "10": {
+    "photographer": "Fish Bowl Diaries",
+    "handle": "@fishbowldiaries",
+    "source_file": "CH26_wv_B5_Fish-Bowl-Diaries-272.jpg",
+    "confirmed": true,
+    "via": "user"
+  },
+  "11": {
+    "photographer": "Fish Bowl Diaries",
+    "handle": "@fishbowldiaries",
+    "source_file": "CH26_wv_POL1111_Fish-Bowl-Diaries-574.jpg",
+    "confirmed": true,
+    "via": "user"
   }
 }
