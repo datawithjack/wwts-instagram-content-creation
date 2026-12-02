@@ -146,13 +146,13 @@
        fill that reads on any frame and still cannot be mistaken for a medal. */
     .rank {
         font-family: var(--font-display);
-        font-size: 38px;
+        font-size: 48px;
         line-height: 1;
         letter-spacing: 0.1em;
         white-space: nowrap;
         color: var(--color-bg);
         border-radius: 2px;
-        padding: 9px 22px 5px;
+        padding: 11px 28px 6px;
     }
 
     .rank.place-1 { background: var(--color-rank-1st); }
@@ -174,27 +174,33 @@
         color: var(--color-text-primary);
         min-width: 0;
         margin-bottom: 24px;
+        /* The name sits where the gradient is still thin, so white water
+           behind it (Chile 2026: Browne, Noireaux) swallowed the letters.
+           A soft dark halo lifts it off any frame without a box. */
+        text-shadow:
+            0 2px 6px rgba(0, 0, 0, 0.55),
+            0 4px 28px rgba(0, 0, 0, 0.65);
     }
 
     .rider-name .first {
         display: block;
-        font-size: 62px;
+        font-size: 78px;
         line-height: 1;
         padding-top: 7px;
         letter-spacing: 0.06em;
-        color: rgba(255, 255, 255, 0.62);
+        color: rgba(255, 255, 255, 0.85);
     }
 
     .rider-name .last {
         display: block;
-        font-size: 118px;
+        font-size: 148px;
         line-height: 0.92;
-        padding-top: 12px;
+        padding-top: 16px;
         letter-spacing: 0.01em;
     }
 
-    .rider-name.long .last { font-size: 92px; }
-    .rider-name.xlong .last { font-size: 72px; line-height: 0.98; }
+    .rider-name.long .last { font-size: 116px; }
+    .rider-name.xlong .last { font-size: 90px; line-height: 0.98; }
 
     /* ── Event stat strip ──
        The scope label names the event ("AT TENERIFE GRAND SLAM 2026") rather
@@ -204,22 +210,22 @@
        rather than competing with them. */
     .stat-note {
         font-family: var(--font-body);
-        font-size: 26px;
+        font-size: 30px;
         font-weight: 600;
         letter-spacing: 0.11em;
         text-transform: uppercase;
         color: rgba(255, 255, 255, 0.52);
-        margin-bottom: 12px;
+        margin-bottom: 18px;
     }
 
-    /* Seven stats will not sit on one row at this width, so they wrap 4 + 3.
+    /* Three columns, one row per group: heats, waves, jumps.
        A grid keeps the columns aligned across both rows; flex-wrap would let
        the second row stretch to fill and break the vertical rhythm. */
     .stat-grid {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        column-gap: 12px;
-        row-gap: 22px;
+        grid-template-columns: repeat(3, 1fr);
+        column-gap: 24px;
+        row-gap: 30px;
     }
 
     /* Starts the score-level row, so the heat stats keep the row above to
@@ -228,7 +234,7 @@
 
     .counting-note {
         font-family: var(--font-body);
-        font-size: 17px;
+        font-size: 21px;
         font-weight: 400;
         font-style: italic;
         letter-spacing: 0.03em;
@@ -236,18 +242,17 @@
         margin-top: 16px;
     }
 
-    /* No boxes. The stats sit directly on the slide, separated by a hairline
-       rule instead of a card, so the photo stays the only framed element. */
+    /* No boxes and no rules. The bar under each value already separates the
+       stats, so the photo stays the only framed element. */
     .stat-cell {
         display: flex;
         flex-direction: column;
-        padding: 10px 4px 0 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.13);
+        padding: 0 4px 0 0;
     }
 
     .stat-cell .stat-label {
         font-family: var(--font-body);
-        font-size: 16px;
+        font-size: 22px;
         font-weight: 700;
         letter-spacing: 0.07em;
         text-transform: uppercase;
@@ -258,7 +263,7 @@
 
     .stat-cell .stat-value {
         font-family: var(--font-display);
-        font-size: 44px;
+        font-size: 62px;
         line-height: 1;
         color: var(--color-text-primary);
     }
@@ -268,7 +273,7 @@
     /* Move name under the best jump, e.g. "Pushloop Forward". */
     .stat-cell .stat-move {
         font-family: var(--font-body);
-        font-size: 14px;
+        font-size: 18px;
         font-weight: 600;
         letter-spacing: 0.03em;
         color: rgba(255, 255, 255, 0.42);
@@ -386,7 +391,7 @@
         <div class="stat-note">{{ source_note }}</div>
         <div class="stat-grid{% if elim_strip %} slalom{% endif %}">
             {% for stat in stats %}
-            <div class="stat-cell{% if stat.row_break %} row-break{% endif %}">
+            <div class="stat-cell{% if stat.row_break or stat.label == 'BEST JUMP' %} row-break{% endif %}">
                 <div class="stat-label">{{ stat.label }}</div>
                 <div class="stat-value {% if stat.is_leader %}leader{% endif %}">{{ stat.value }}</div>
                 {% if stat.note %}<div class="stat-move">{{ stat.note }}</div>{% endif %}
