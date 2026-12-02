@@ -1,0 +1,29 @@
+{
+  "_comment": "Photographer per photo, from the filename (no EXIF/XMP credit in the files). Handle unconfirmed.",
+  "52": {
+    "photographer": "",
+    "handle": "",
+    "source_file": "CH26_wv_HI101_Fish-Bowl-Diaries-801.jpg",
+    "note": "UNTAGGED - credit unconfirmed"
+  },
+  "97": {
+    "photographer": "Fish Bowl Diaries",
+    "handle": "",
+    "source_file": "CH26_wv_E334_Fish-Bowl-Diaries-444.jpg",
+    "confirmed": false,
+    "via": "filename"
+  },
+  "68": {
+    "photographer": "Fish Bowl Diaries",
+    "handle": "",
+    "source_file": "CH26_wv_BRA105_Fish-Bowl-Diaries-514.jpg",
+    "confirmed": false,
+    "via": "filename"
+  },
+  "47": {
+    "photographer": "",
+    "handle": "",
+    "source_file": "CH26_wv_I676_Fish-Bowl-Diaries-740.jpg",
+    "note": "UNTAGGED - credit unconfirmed"
+  }
+}
