@@ -1,5 +1,6 @@
 """Tests for publisher module (R2 upload + Meta Graph API)."""
 import pytest
+import requests
 from unittest.mock import patch, MagicMock, call
 
 from pipeline.publisher import (
@@ -582,3 +583,61 @@ class TestPublishCarousel:
         assert result["media_id"] == "carousel-999"
         # Should clean up R2
         assert mock_delete.call_count == 2
+
+
+class TestExpiredToken:
+    def _expired(self):
+        resp = MagicMock()
+        resp.status_code = 400
+        resp.json.return_value = {"error": {
+            "code": 190, "error_subcode": 463,
+            "message": "Error validating access token: Session has expired"}}
+        resp.raise_for_status.side_effect = requests.HTTPError("400", response=resp)
+        return resp
+
+    @patch("pipeline.token_refresh.raise_alert")
+    @patch("pipeline.publisher.delete_from_r2")
+    @patch("pipeline.publisher.upload_to_r2", return_value="https://r2/x.png")
+    @patch("pipeline.publisher.requests.post")
+    def test_publish_expired_token_alerts(
+        self, mock_post, _up, _del, mock_alert, meta_env, r2_env
+    ):
+        from pipeline.publisher import TokenExpiredError
+        mock_post.return_value = self._expired()
+
+        with pytest.raises(TokenExpiredError, match="token"):
+            publish("x.png", "caption")
+
+        mock_alert.assert_called_once()
+        assert "token" in mock_alert.call_args.args[0].lower()
+
+    @patch("pipeline.token_refresh.raise_alert")
+    @patch("pipeline.publisher.delete_from_r2")
+    @patch("pipeline.publisher.upload_to_r2", return_value="https://r2/x.png")
+    @patch("pipeline.publisher.time.sleep")
+    @patch("pipeline.publisher.requests.post")
+    def test_carousel_expired_token_alerts(
+        self, mock_post, _sleep, _up, _del, mock_alert, meta_env, r2_env
+    ):
+        from pipeline.publisher import TokenExpiredError
+        mock_post.return_value = self._expired()
+
+        with pytest.raises(TokenExpiredError):
+            publish_carousel(["a.png", "b.png"], "caption")
+        mock_alert.assert_called_once()
+
+    @patch("pipeline.token_refresh.raise_alert")
+    @patch("pipeline.publisher.delete_from_r2")
+    @patch("pipeline.publisher.upload_to_r2", return_value="https://r2/x.png")
+    @patch("pipeline.publisher.requests.post")
+    def test_other_http_errors_do_not_alert(
+        self, mock_post, _up, _del, mock_alert, meta_env, r2_env
+    ):
+        resp = MagicMock(status_code=500)
+        resp.json.return_value = {"error": {"code": 2}}
+        resp.raise_for_status.side_effect = requests.HTTPError("500", response=resp)
+        mock_post.return_value = resp
+
+        with pytest.raises(requests.HTTPError):
+            publish("x.png", "caption")
+        mock_alert.assert_not_called()
