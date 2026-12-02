@@ -28,6 +28,8 @@ PRIZE_PARTNERS = {
     126: {"name": "SURF Magazin", "logo": "surf-magazin.svg", "scope": "Sylt"},
     279: {"name": "BHALLS", "logo": "bhalls.png", "scope": "Tiree", "logo_scale": 1.5},
     128: {"name": "BHALLS", "logo": "bhalls.png", "scope": "Aloha", "logo_scale": 1.5},
+    # Last event of the season: the CTA thanks the players instead of pushing the next event.
+    132: {"name": "K4 Fins", "logo": "k4-fins.png", "scope": "Chile", "logo_scale": 1.5, "season_end": True},
 }
 
 # What calling a rider's exact podium place was worth, from the app's

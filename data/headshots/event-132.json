@@ -1,0 +1,11 @@
+{
+  "_comment": "Headshot decisions per athlete id (#32), filed under the rider's latest event. approve = faces/{id}.jpg is the photo to publish. Published by upload_headshots.py.",
+  "4": {
+    "name": "Denise Blondet",
+    "action": "approve",
+    "decided": "2026-12-02",
+    "source_file": "faces/4.jpg (supplied by owner, Chile 2026, CH26_wv_PER16_Fish-Bowl-Diaries-368.jpg)",
+    "published_url": "https://img.windsurfworldtourstats.com/athlete-photos/4_1796198196.jpg",
+    "published": "2026-12-02"
+  }
+}

@@ -17,7 +17,14 @@
 {% block carousel_content %}
 <div class="container cta-container">
     {% if partner %}
+    {% if partner.season_end %}
+    <div class="cta-headline">THAT'S THE SEASON</div>
+    <div class="cta-subtitle">Thank you to everyone who played</div>
+    <div class="cta-accent-line"></div>
+    <div class="cta-subtitle">Thank you to our {{ partner.scope }} fantasy prize partner</div>
+    {% else %}
     <div class="cta-subtitle">Thank you to our {{ partner.scope }} prize partner</div>
+    {% endif %}
     {% if partner.logo_url %}
     <div class="partner-logo"><img src="{{ partner.logo_url }}" alt="{{ partner.name }}"{% if partner.logo_scale %} style="height: {{ (140 * partner.logo_scale) | int }}px"{% endif %}></div>
     {% else %}

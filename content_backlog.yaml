@@ -847,6 +847,29 @@ posts:
     published_at: "2026-10-31T12:40:00"
     notes: >
       Fantasy top picks, Aloha Classic 2026 (app/API id 128), wave. Women played 1 top 5, 2 from 6-15 and 2 wildcard slots, so both fleets get all three tier tables plus their optimal team, women first. BHALLS prize partner, logo at 1.5x. Sarah Kenyon's headshot is the new R2 upload. Published locally via generate.py --publish now, media ID 18074669453726295.
+  - id: chile2026-fantasy-mvps
+    template: fuerte_fantasy_mvps
+    params:
+      event: 132
+      discipline: Wave
+    caption: |-
+      🏆 The Fantasy MVPs of Chile: the riders who won you the points at the last event of the season.
+
+      Lisa Wermeister won the women's event from the 6-15 tier: 42.0 from her heats and 25 more for calling it. Only 22% had her on their team.
+
+      Morgan Noireaux did the same for the men, 84.3 from the 6-15 tier with the podium bonus, and he was on 49% of teams. Marcilio Browne topped the top 5 tier on 75.3, picked by just 13%.
+
+      The wildcards were a family affair. Benjamín Fabres scored the most heat points of anyone, 65.8, and was on 1% of teams. His brother Diego made the optimal team on 65.6, and nobody picked him.
+
+      Swipe for the top picks in every tier and the optimal teams: every point that was on offer.
+
+      That's the season. Thank you to everyone who played, and thank you to our Chile prize partner K4 Fins @k4fins 🙌
+    category: seasonal
+    scheduled_date: "2026-12-02T08:45:00"
+    published: true
+    published_at: "2026-12-02T08:45:00"
+    notes: >
+      Fantasy top picks, Chile World Cup 2026 (app/API id 132), wave, last event of the season. Season-end CTA (thanks players, then the partner logo), K4 Fins prize partner, logo from R2 email/k4-fins.png at 1.5x. Denise Blondet headshot newly published; Fabres brothers have no photo anywhere. Published locally via generate.py --publish now after a Meta token reset, media ID 17938151382144131.
 
   - id: wissant2026-mens-finals-recap
     template: finals_recap
