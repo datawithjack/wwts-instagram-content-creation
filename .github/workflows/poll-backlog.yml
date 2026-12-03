@@ -1,8 +1,8 @@
 name: Poll Backlog
 
+# No schedule: the poller runs from a systemd timer on the VM (#44), and two
+# pollers could both publish the same post. Kept for a manual run.
 on:
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
