@@ -1,4 +1,4 @@
-"""Refresh the Meta publishing token. Run weekly by the scheduled task.
+"""Refresh the Meta publishing token. Run weekly by wwts-igtoken.timer on the VM (#49).
 
     python refresh_token.py                      # routine refresh
     python refresh_token.py --bootstrap <token>  # start from a short-lived Explorer token

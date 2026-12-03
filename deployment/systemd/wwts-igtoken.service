@@ -1,0 +1,35 @@
+[Unit]
+# Weekly Meta token refresh (#49), beside the poller (#44), so the machine that
+# publishes keeps its own token alive. Writes the new tokens into
+# /opt/wwts-content/.env through store_tokens(); the poller reads them on its
+# next run. Replaces the Windows scheduled task on the owner's PC.
+#
+# Source of truth: install from the checkout (scripts/install_vm_poller.sh).
+Description=WWTS Meta token refresh
+Documentation=https://github.com/datawithjack/wwts-instagram-content-creation/issues/49
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+
+WorkingDirectory=/opt/wwts-content
+# META_APP_ID, META_APP_SECRET, META_USER_ACCESS_TOKEN, META_ACCESS_TOKEN and
+# HC_PING_IGTOKEN. refresh_token.py also reads and rewrites this file itself.
+EnvironmentFile=/opt/wwts-content/.env
+
+# Exits non-zero when the refresh or the debug_token check failed. The VM has no
+# gh, so the reason goes to the journal, and the alert is the /fail ping below.
+ExecStart=/opt/wwts-content/venv/bin/python /opt/wwts-content/refresh_token.py
+
+# One ping per run, /fail unless it succeeded. Same pattern as wwts-igpoller.
+ExecStopPost=/bin/sh -c 'if [ -n "$$HC_PING_IGTOKEN" ]; then s=; [ "$$SERVICE_RESULT" = success ] || s=/fail; curl -fsS -m 10 --retry 3 -o /dev/null "$$HC_PING_IGTOKEN$$s"; fi || true'
+
+TimeoutStartSec=300
+Environment=PYTHONIOENCODING=utf-8
+Environment=PYTHONUNBUFFERED=1
+
+NoNewPrivileges=true
+PrivateTmp=true
