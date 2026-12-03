@@ -39,9 +39,12 @@ One command takes a top-10 photo post from picking to a backlog entry:
 python pick_photos.py --event 124 --score-type Wave --sex Women
 ```
 
-Five steps on one page: pick a frame per rider off the contact sheet → Save
-installs the photos and builds the post → the slides appear inline → the caption
-is prefilled and editable → set a publish time → Save to backlog.
+One browser tab: pick a frame per rider off the contact sheet → Save installs
+the photos and moves the tab to the crop adjuster, scoped to those riders with
+cover crops on → Done builds the post from the crops → the slides appear inline →
+the caption is prefilled and editable → set a publish time → Save to backlog.
+The adjuster runs inside the picker on a free port (`--port 8712` is only for
+`adjust_photos.py` run on its own). Step order: `save_picks()` then `finish()`.
 
 - **Hashtags are not stored.** `build_caption` appends the config set to a stored
   caption rather than replacing it, so a stored hashtag posts twice. The page

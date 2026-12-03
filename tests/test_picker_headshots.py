@@ -193,24 +193,27 @@ class TestWhereThePicksLand:
 class TestTheAdjuster:
     """It opens on every save rather than being remembered as a second command."""
 
-    def test_it_is_launched_with_the_event_and_its_source(self, monkeypatch):
+    def test_it_is_opened_on_the_event_and_its_source(self, monkeypatch):
+        import adjust_photos
         seen = {}
-        monkeypatch.setattr(pick_photos.subprocess, "Popen",
-                            lambda cmd, **kw: seen.setdefault("cmd", cmd))
-        pick_photos._open_adjuster(278, "G:/drive/2026/01 - WISSANT")
+        monkeypatch.setattr(adjust_photos, "collect_items",
+                            lambda *a, **kw: seen.setdefault("args", (a, kw)) and [])
+        pick_photos._open_adjuster(278, "G:/drive/2026/01 - WISSANT", {46}, "u")
 
-        assert "adjust_photos.py" in " ".join(seen["cmd"])
-        assert "278" in seen["cmd"]
-        assert "G:/drive/2026/01 - WISSANT" in seen["cmd"]
+        args, kw = seen["args"]
+        assert args == (278, "G:/drive/2026/01 - WISSANT", {46})
+        assert kw == {"cover": True}
 
     def test_a_failure_to_start_does_not_lose_the_photos(self, monkeypatch, capsys):
         """The photos are already written by the time it runs."""
-        def boom(cmd, **kw):
-            raise OSError("no python here")
+        import adjust_photos
 
-        monkeypatch.setattr(pick_photos.subprocess, "Popen", boom)
-        pick_photos._open_adjuster(278, None)
-        assert "adjust_photos.py yourself" in capsys.readouterr().out
+        def boom(*a, **kw):
+            raise OSError("drive gone")
+
+        monkeypatch.setattr(adjust_photos, "collect_items", boom)
+        assert pick_photos._open_adjuster(278, None, {46}, "u") == (None, None)
+        assert "adjuster did not start" in capsys.readouterr().out
 
 
 class TestARiderWithSeveralTopWaves:

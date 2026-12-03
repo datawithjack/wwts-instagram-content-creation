@@ -18,7 +18,7 @@ import glob
 import json
 import mimetypes
 import os
-import subprocess
+import re
 import sys
 import threading
 import webbrowser
@@ -329,21 +329,64 @@ def _install_face(athlete_id, choice):
     return f"face {athlete_id} <- {src.name}"
 
 
-def _open_adjuster(event_id, source_dir):
-    """Start the crop adjuster on this event, in its own process.
+def _athletes_in(selection) -> set:
+    """Athlete ids behind the saved keys: ``46``, ``46-2`` and ``face-46`` are all 46."""
+    return {int(m.group(1)) for key in selection
+            if (m := re.fullmatch(r"(?:face-)?(\d+)(?:-\d+)?", str(key)))}
 
-    It serves its own page on its own port and outlives this one, so a failure
-    to start is reported and ignored: the photos are already installed.
+
+def _open_adjuster(event_id, source_dir, only, return_url):
+    """Start the crop adjuster for these riders, inside this process.
+
+    It used to be a separate process on the fixed port 8712, so an adjuster
+    left over from an earlier run answered instead and showed the old photos.
+    Now it is a server on a free port that lives and dies with the picker.
+    Returns ``(server, url)``, or ``(None, None)`` if there is nothing to
+    crop: the photos are already installed, so a failure here is reported and
+    the flow goes straight on to the post.
     """
-    cmd = [sys.executable, str(REPO_ROOT / "adjust_photos.py"),
-           "--event", str(event_id)]
-    if source_dir:
-        cmd += ["--source", str(source_dir)]
+    import adjust_photos
     try:
-        subprocess.Popen(cmd, cwd=str(REPO_ROOT))
-        print("  crop adjuster opening on its own tab")
-    except OSError as exc:
-        print(f"  adjuster did not start ({exc}); run adjust_photos.py yourself")
+        items = adjust_photos.collect_items(event_id, source_dir, only,
+                                            cover=True)
+        if not items:
+            return None, None
+        server = adjust_photos.make_server(items, 0, return_url)
+    except Exception as exc:
+        print(f"  adjuster did not start ({type(exc).__name__}: {exc})")
+        return None, None
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/"
+    print(f"  crop adjuster: {url} ({len(items)} photo(s))")
+    return server, url
+
+
+def save_picks(selection, flow) -> dict:
+    """Step 2: install the picks, then open the adjuster on just those riders.
+
+    ``flow`` carries the run: event_id, faces, source_dir, picker_url, and
+    what this step leaves behind for :func:`finish`.
+    """
+    installed = _install(selection, flow["event_id"], faces=flow["faces"])
+    flow["installed"] = installed
+    server, url = _open_adjuster(flow["event_id"], flow["source_dir"],
+                                 _athletes_in(selection),
+                                 flow["picker_url"] + "post")
+    flow["adjuster"] = server
+    return {"ok": True, "installed": installed, "adjuster": url}
+
+
+def finish(flow) -> dict:
+    """Step 3, after Done in the adjuster: stop it and build the post.
+
+    Built here rather than on Save so the slides carry the crops just made.
+    """
+    server = flow.pop("adjuster", None)
+    if server:
+        server.shutdown()
+        server.server_close()
+    return generate_after_save(flow["plan"], flow.get("installed", []),
+                               **(flow.get("meta") or {}))
 
 
 def generation_plan(event_id, score_type, sex, athletes_mode: bool):
@@ -401,6 +444,8 @@ def _serve(html, riders, event_id, plan=None, meta=None, faces=False,
     """
     done = threading.Event()
     result = {}
+    flow = {"event_id": event_id, "faces": faces, "source_dir": source_dir,
+            "plan": plan, "meta": meta}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -462,31 +507,38 @@ def _serve(html, riders, event_id, plan=None, meta=None, faces=False,
             if route == "/backlog":
                 self._send_json(self._save_backlog())
                 return
+            if route == "/build":
+                self._build()
+                return
 
+            # Save: install, then hand the tab to the adjuster. The card's
+            # slider only pans sideways; "too much sky" needs a real re-crop.
             try:
                 print()
-                installed = _install(self._payload(), event_id, faces=faces)
-                result["installed"] = installed
-                # The card's slider only pans sideways. "Too much sky" and
-                # "move her up" need a real re-crop, so the adjuster opens on
-                # every save rather than being remembered as a second command.
-                _open_adjuster(event_id, source_dir)
-                # Building the post runs after the photos are safely written,
-                # and reports rather than raising: a failure here must not read
-                # as though the picking was lost.
-                print("\nBuilding the post...")
-                outcome = generate_after_save(plan, installed, **(meta or {}))
-                body = {**outcome, "installed": installed}
-                if not outcome["ok"]:
-                    print(f"  build failed: {outcome['error']}")
-                    print("  the photos are installed and safe")
-                else:
-                    result["credits"] = outcome.get("post", {}).get("credits", [])
-                    print("  post built. Caption and time are in the browser.")
+                body = save_picks(self._payload(), flow)
+                result["installed"] = body["installed"]
             except Exception as exc:                      # surfaced in the page
                 body = {"ok": False, "error": str(exc)}
                 result["error"] = str(exc)
+                done.set()
             self._send_json(body)
+
+        def _build(self):
+            # Reports rather than raising: the photos are already written, so
+            # a failure here must not read as though the picking was lost.
+            print("\nBuilding the post...")
+            body = finish(flow)
+            if not body["ok"]:
+                print(f"  build failed: {body['error']}")
+                print("  the photos are installed and safe")
+            elif not body.get("skipped"):
+                result["credits"] = body.get("post", {}).get("credits", [])
+                print("  post built. Caption and time are in the browser.")
+            self._send_json(body)
+            # Nothing to caption or schedule without a post (--athletes,
+            # --faces, or a failed build), so the run ends after the adjuster.
+            if not body["ok"] or body.get("skipped"):
+                done.set()
             # There is nothing to caption or schedule without a post, so a run
             # that cannot build one ends here, as it always did.
             if not body.get("ok") or body.get("skipped"):
@@ -517,6 +569,7 @@ def _serve(html, riders, event_id, plan=None, meta=None, faces=False,
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     url = f"http://127.0.0.1:{server.server_port}/"
+    flow["picker_url"] = url
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f"\nSheet: {url}")
     webbrowser.open(url)
@@ -527,6 +580,8 @@ def _serve(html, riders, event_id, plan=None, meta=None, faces=False,
         done.wait()
     except KeyboardInterrupt:
         print("\nStopped.")
+    if flow.get("adjuster"):
+        flow["adjuster"].shutdown()
     server.shutdown()
     return result
 

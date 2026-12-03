@@ -161,6 +161,9 @@ def collect_covers(event, source_dir, only=None) -> list:
     """
     covers = []
     for hero in collect_riders(event, source_dir, only):
+        # One cover per rider: a "46-2" second card would key a second c46.
+        if "-" in Path(hero["installed"]).stem:
+            continue
         installed = _event_dir(event) / f"{hero['id']}-cover.jpg"
         item = {**hero, "key": f"c{hero['id']}", "kind": "cover",
                 "installed": str(installed)}
@@ -180,6 +183,18 @@ def collect_faces(source_dir, only=None) -> list:
     """
     return _collect(_faces_dir(), _credits_at(_faces_dir() / "credits.json"),
                     "face", source_dir, only)
+
+
+def collect_items(event, source_dir, only=None, faces=True, cover=False) -> list:
+    """Every card the page shows: heroes, then headshots, then cover crops."""
+    riders = collect_riders(event, source_dir, only)
+    covers = collect_covers(event, source_dir, only) if cover else []
+    if faces:
+        # The headshots belong to whoever is on this post, which is the cast
+        # the event folder already names, plus anything asked for by hand.
+        cast = {r["id"] for r in riders} | (only or set())
+        riders += collect_faces(source_dir, cast or None)
+    return riders + covers
 
 
 BLUR_RADIUS = 28
@@ -281,6 +296,7 @@ is where the slide's text sits. Headshots are the square thumbnails on the
   summary table and carry no gradient. Save re-crops from the original file.</div>
 <div id="bar">
   <button onclick="saveAll()">Save all</button>
+  <button id="done" onclick="done()" hidden>Done: build the post</button>
   <span id="status"></span>
 </div>
 <div class="grid" id="grid"></div>
@@ -288,6 +304,8 @@ is where the slide's text sits. Headshots are the square thumbnails on the
 const RIDERS = __RIDERS__;
 const DEFAULT_ZOOM = __DEFAULT_ZOOM__;
 const MIN_ZOOM = __MIN_ZOOM__;
+// Set when the picker opened this page: Done saves and hands the tab back.
+const RETURN_URL = __RETURN_URL__;
 const state = {};
 
 function build(r) {
@@ -388,7 +406,15 @@ async function saveAll() {
   const res = await fetch('/save', {method: 'POST', body: JSON.stringify({items})});
   const out = await res.json();
   document.getElementById('status').textContent = out.message;
+  return true;
 }
+
+async function done() {
+  const moved = Object.values(state).some(s => s.touched);
+  if (moved && !(await saveAll())) return;
+  location.href = RETURN_URL;
+}
+if (RETURN_URL) document.getElementById('done').hidden = false;
 
 RIDERS.forEach(build);
 window.addEventListener('resize', () => Object.keys(state).forEach(render));
@@ -398,6 +424,7 @@ window.addEventListener('resize', () => Object.keys(state).forEach(render));
 
 class Handler(BaseHTTPRequestHandler):
     riders = []
+    return_url = None
 
     def log_message(self, *args):
         pass
@@ -414,7 +441,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             page = (PAGE.replace("__RIDERS__", json.dumps(self.riders))
                         .replace("__DEFAULT_ZOOM__", str(DEFAULT_ZOOM))
-                        .replace("__MIN_ZOOM__", str(MIN_ZOOM)))
+                        .replace("__MIN_ZOOM__", str(MIN_ZOOM))
+                        .replace("__RETURN_URL__", json.dumps(self.return_url)))
             return self._send(200, page.encode("utf-8"))
         if path.startswith("/photo/"):
             wanted = path.rsplit("/", 1)[-1]
@@ -443,6 +471,17 @@ class Handler(BaseHTTPRequestHandler):
                    "application/json")
 
 
+def make_server(items, port=0, return_url=None):
+    """An adjuster server for these cards. Port 0 takes whatever is free.
+
+    Each server gets its own handler class, so two adjusters in one process
+    never share a card list.
+    """
+    handler = type("BoundHandler", (Handler,),
+                   {"riders": items, "return_url": return_url})
+    return ThreadingHTTPServer(("127.0.0.1", port), handler)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--event", required=True,
@@ -464,14 +503,8 @@ def main():
         print(f"Source folder not found: {source_dir}", file=sys.stderr)
         return 1
 
-    riders = collect_riders(args.event, source_dir, only)
-    covers = collect_covers(args.event, source_dir, only) if args.cover else []
-    if not args.no_faces:
-        # The headshots belong to whoever is on this post, which is the cast
-        # the event folder already names, plus anything asked for by hand.
-        cast = {r["id"] for r in riders} | (only or set())
-        riders += collect_faces(source_dir, cast or None)
-    riders += covers
+    riders = collect_items(args.event, source_dir, only,
+                           faces=not args.no_faces, cover=args.cover)
     if not riders:
         print(f"No installed photos in {_event_dir(args.event)}", file=sys.stderr)
         return 1
@@ -481,8 +514,7 @@ def main():
         print(f"Originals not found for {missing}; those pan from the "
               f"installed copy, so zoom is limited.")
 
-    Handler.riders = riders
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    server = make_server(riders, args.port)
     url = f"http://127.0.0.1:{args.port}/"
     print(f"{len(riders)} photo(s) at {url}   (ctrl-c when done)")
     threading.Thread(target=lambda: webbrowser.open(url), daemon=True).start()
