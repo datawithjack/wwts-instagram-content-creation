@@ -474,10 +474,10 @@ def render_sheet(riders, event_label: str) -> str:
 <p class="lede">Each card is the real 1080&times;1350 crop under the slide's own
 gradient, so you are judging the slide and not the photograph. Drag <b>crop</b> to
 move the framing. The small image underneath is the full frame.<br>
-Saving the picks builds the post below: read the slides, write the caption, pick
-a time, and it goes into the backlog.</p>
+Saving the picks opens the crop adjuster; its Done builds the post: read the
+slides, write the caption, pick a time, and it goes into the backlog.</p>
 
-<section class="step" style="border:0; padding:0; margin:0">
+<section class="step" id="step1" style="border:0; padding:0; margin:0">
   <h2>1 &middot; The photos</h2>
 </section>
 
@@ -544,26 +544,45 @@ document.getElementById('save').addEventListener('click', async () => {{
       body: JSON.stringify(selections()),
     }});
     const body = await res.json();
-    const saved = body.installed ? body.installed.length : 0;
-    let msg;
     if (!body.ok) {{
-      // The photos are already on disk at this point, so say so plainly rather
-      // than letting a generation failure read as though the picking was lost.
-      msg = saved + ' photo(s) saved. Building the post failed: ' + body.error;
-    }} else if (body.skipped) {{
-      msg = saved + ' photo(s) saved. ' + (body.message || '');
-    }} else {{
-      msg = saved + ' photo(s) saved. The post is below.';
-      showPost(body.post);
+      document.getElementById('status').textContent = 'Save failed: ' + body.error;
+      return;
     }}
-    document.getElementById('status').textContent = msg;
+    // Same tab on to the crop adjuster; its Done comes back to /post. With
+    // nothing to crop, straight to /post.
+    location.href = body.adjuster || '/post';
   }} catch (err) {{
     document.getElementById('status').textContent = 'Failed: ' + err;
     btn.disabled = false;
   }}
 }});
 
-refresh();
+// Back from the adjuster: the photos are in and cropped, so step 1 is done.
+// Build the post now, so it carries the crops.
+async function build() {{
+  document.querySelectorAll('.rider, .lede, #step1, #save')
+    .forEach(el => el.hidden = true);
+  const status = document.getElementById('status');
+  status.textContent = 'Building the post...';
+  try {{
+    const body = await (await fetch('/build', {{ method: 'POST' }})).json();
+    const saved = body.installed ? body.installed.length : 0;
+    if (!body.ok) {{
+      // The photos are already on disk at this point, so say so plainly rather
+      // than letting a generation failure read as though the picking was lost.
+      status.textContent = saved + ' photo(s) saved. Building the post failed: ' + body.error;
+    }} else if (body.skipped) {{
+      status.textContent = saved + ' photo(s) saved. ' + (body.message || '');
+    }} else {{
+      status.textContent = saved + ' photo(s) saved. The post is below.';
+      showPost(body.post);
+    }}
+  }} catch (err) {{
+    status.textContent = 'Failed: ' + err;
+  }}
+}}
+
+if (location.pathname === '/post') build(); else refresh();
 {REVIEW_JS}
 </script>
 """
