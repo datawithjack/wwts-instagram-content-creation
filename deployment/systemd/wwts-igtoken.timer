@@ -1,0 +1,13 @@
+[Unit]
+Description=Refresh the Meta publishing token weekly
+Documentation=https://github.com/datawithjack/wwts-instagram-content-creation/issues/49
+
+[Timer]
+OnCalendar=Mon *-*-* 06:00:00
+RandomizedDelaySec=900
+# A VM that was down on Monday refreshes when it comes back.
+Persistent=true
+Unit=wwts-igtoken.service
+
+[Install]
+WantedBy=timers.target

@@ -142,6 +142,28 @@ def test_poller_unit_pings_healthcheck_after_every_run():
     assert "Unit=wwts-igpoller.service" in timer
 
 
+
+def test_token_refresh_unit_pings_healthcheck_after_every_run():
+    """#49: the weekly Meta token refresh runs beside the poller on the VM."""
+    service = _unit("wwts-igtoken.service")
+    assert "Type=oneshot" in service
+    assert "WorkingDirectory=/opt/wwts-content" in service
+    assert "EnvironmentFile=/opt/wwts-content/.env" in service
+    assert "refresh_token.py" in service
+    stop_post = [l for l in service.splitlines() if l.startswith("ExecStopPost=")]
+    assert len(stop_post) == 1, "exactly one ping per run"
+    assert "HC_PING_IGTOKEN" in stop_post[0]
+    assert "SERVICE_RESULT" in stop_post[0] and "/fail" in stop_post[0]
+
+    timer = _unit("wwts-igtoken.timer")
+    assert "OnCalendar=weekly" in timer or "OnCalendar=Mon" in timer
+    assert "Persistent=true" in timer, "a VM down on the day must still refresh"
+    assert "Unit=wwts-igtoken.service" in timer
+
+    install = (ROOT / "scripts" / "install_vm_poller.sh").read_text(encoding="utf-8")
+    assert "wwts-igtoken.service" in install and "wwts-igtoken.timer" in install
+    assert "HC_PING_IGTOKEN" in install
+
 def test_post_without_scheduled_date_is_never_due():
     now = datetime(2026, 12, 3, tzinfo=timezone.utc)
     assert filter_posts_due([{"id": "parked", "template": "rider_profile"}], now=now) == []

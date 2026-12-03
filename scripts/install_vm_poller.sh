@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Set up the backlog poller on the VM (#44). Safe to re-run: every step checks
+# Set up the backlog poller (#44) and the weekly Meta token refresh (#49) on the VM. Safe to re-run: every step checks
 # before it acts. Run as ubuntu on the VM:
 #
 #   bash install_vm_poller.sh
@@ -16,7 +16,7 @@ DIR=/opt/wwts-content
 REPO=git@github.com:datawithjack/wwts-instagram-content-creation.git
 KEY=$HOME/.ssh/wwts-content-deploy
 SSH_CMD="ssh -i $KEY -o IdentitiesOnly=yes"
-UNITS="wwts-igpoller.service wwts-igpoller.timer"
+UNITS="wwts-igpoller.service wwts-igpoller.timer wwts-igtoken.service wwts-igtoken.timer"
 
 # 1. Deploy key: write access to this repo only.
 if [[ ! -f $KEY ]]; then
@@ -47,7 +47,8 @@ sudo "$DIR/venv/bin/playwright" install-deps chromium >/dev/null
 chmod 600 "$DIR/.env"
 missing=
 for v in META_ACCESS_TOKEN META_INSTAGRAM_ACCOUNT_ID R2_ACCOUNT_ID R2_ACCESS_KEY_ID \
-         R2_SECRET_ACCESS_KEY R2_BUCKET_NAME R2_PUBLIC_URL HC_PING_IGPOLLER; do
+         R2_SECRET_ACCESS_KEY R2_BUCKET_NAME R2_PUBLIC_URL HC_PING_IGPOLLER \
+         META_APP_ID META_APP_SECRET META_USER_ACCESS_TOKEN HC_PING_IGTOKEN; do
   grep -q "^$v=." "$DIR/.env" || missing="$missing $v"
 done
 if [[ -n $missing ]]; then
@@ -59,7 +60,11 @@ fi
 for u in $UNITS; do sudo install -m 644 "$DIR/deployment/systemd/$u" /etc/systemd/system/; done
 sudo systemctl daemon-reload
 
-# 6. Timer.
+# 6. Token refresh timer: no gate, a refresh posts nothing.
+sudo systemctl enable -q wwts-igtoken.timer
+sudo systemctl restart wwts-igtoken.timer
+
+# 7. Poller timer.
 if systemctl is-enabled -q wwts-igpoller.timer; then
   sudo systemctl restart wwts-igpoller.timer
 else
@@ -71,4 +76,4 @@ else
   fi
   sudo systemctl enable --now wwts-igpoller.timer
 fi
-systemctl list-timers wwts-igpoller.timer --no-pager
+systemctl list-timers wwts-igpoller.timer wwts-igtoken.timer --no-pager
