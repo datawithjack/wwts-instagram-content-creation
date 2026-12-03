@@ -611,6 +611,20 @@ class TestExpiredToken:
         mock_alert.assert_called_once()
         assert "token" in mock_alert.call_args.args[0].lower()
 
+    @patch("pipeline.token_refresh.subprocess.run", side_effect=FileNotFoundError("gh"))
+    @patch("pipeline.publisher.delete_from_r2")
+    @patch("pipeline.publisher.upload_to_r2", return_value="https://r2/x.png")
+    @patch("pipeline.publisher.requests.post")
+    def test_publish_expired_token_without_gh(
+        self, mock_post, _up, _del, _gh, meta_env, r2_env
+    ):
+        """The VM has no gh: a 190 must still read as an expired token."""
+        from pipeline.publisher import TokenExpiredError
+        mock_post.return_value = self._expired()
+
+        with pytest.raises(TokenExpiredError):
+            publish("x.png", "caption")
+
     @patch("pipeline.token_refresh.raise_alert")
     @patch("pipeline.publisher.delete_from_r2")
     @patch("pipeline.publisher.upload_to_r2", return_value="https://r2/x.png")

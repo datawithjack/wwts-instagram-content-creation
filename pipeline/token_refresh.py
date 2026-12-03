@@ -91,7 +91,19 @@ def store_tokens(user_token: str, page_token: str, env_path=".env") -> None:
 
 
 def raise_alert(summary: str, details: str) -> None:
-    """Open one GitHub issue; do nothing while one is already open."""
+    """Open one GitHub issue; do nothing while one is already open.
+
+    Where gh is missing or not logged in (the VM, #49) it only prints: there the
+    alert is the Healthchecks /fail ping, and this line is the reason in the journal.
+    """
+    try:
+        _open_alert_issue(summary, details)
+    except (OSError, subprocess.CalledProcessError) as e:
+        print(f"ALERT (no GitHub issue, gh unavailable: {type(e).__name__}): "
+              f"{summary}: {details}")
+
+
+def _open_alert_issue(summary: str, details: str) -> None:
     found = subprocess.run(
         ["gh", "issue", "list", "--repo", REPO, "--state", "open",
          "--search", f'in:title "{ALERT_TITLE}"', "--json", "number,title"],

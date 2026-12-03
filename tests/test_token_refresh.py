@@ -196,3 +196,19 @@ class TestAlert:
     def test_alert_dedupes_open_issue(self):
         calls = self._run([{"number": 99, "title": ALERT_TITLE}])
         assert not [c for c in calls if c[:3] == ["gh", "issue", "create"]]
+
+
+@pytest.mark.parametrize("gh_error", [
+    FileNotFoundError("gh"),                                   # not installed (the VM)
+    subprocess.CalledProcessError(4, ["gh"], stderr="not logged in"),
+])
+def test_alert_without_gh_does_not_crash(env_file, gh_error, capsys):
+    with patch("pipeline.token_refresh.subprocess.run", side_effect=gh_error):
+        raise_alert("Meta token refresh failed", "details")   # must not raise
+        assert "Meta token refresh failed" in capsys.readouterr().out
+
+        # A failed refresh still fails the run, so systemd pings /fail.
+        get = _graph(exchange=_resp({"error": {"code": 190}}, status=400),
+                     debug=VALID_DEBUG)
+        with patch("pipeline.token_refresh.requests.get", side_effect=get):
+            assert refresh(env_file, now=NOW) is False
