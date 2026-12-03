@@ -1,0 +1,16 @@
+[Unit]
+Description=Poll the Instagram backlog every 30 minutes
+Documentation=https://github.com/datawithjack/wwts-instagram-content-creation/issues/44
+
+[Timer]
+# Same cadence as the Actions cron it replaces. Posts are scheduled to the half
+# hour and the poller treats anything up to 5 minutes ahead as due.
+OnCalendar=*:0/30
+RandomizedDelaySec=60
+# Not Persistent: a missed tick is caught by the next one, since any past
+# unpublished entry counts as due.
+Persistent=false
+Unit=wwts-igpoller.service
+
+[Install]
+WantedBy=timers.target
