@@ -47,7 +47,8 @@ sudo "$DIR/venv/bin/playwright" install-deps chromium >/dev/null
 chmod 600 "$DIR/.env"
 missing=
 for v in META_ACCESS_TOKEN META_INSTAGRAM_ACCOUNT_ID R2_ACCOUNT_ID R2_ACCESS_KEY_ID \
-         R2_SECRET_ACCESS_KEY R2_BUCKET_NAME R2_PUBLIC_URL HC_PING_IGPOLLER \n         META_APP_ID META_APP_SECRET META_USER_ACCESS_TOKEN HC_PING_IGTOKEN; do
+         R2_SECRET_ACCESS_KEY R2_BUCKET_NAME R2_PUBLIC_URL HC_PING_IGPOLLER \
+         META_APP_ID META_APP_SECRET META_USER_ACCESS_TOKEN HC_PING_IGTOKEN; do
   grep -q "^$v=." "$DIR/.env" || missing="$missing $v"
 done
 if [[ -n $missing ]]; then
