@@ -52,8 +52,8 @@ The adjuster runs inside the picker on a free port (`--port 8712` is only for
 - **The photographer line is repaired on save** if it was edited away, matched on
   the handle so rewording it into a sentence still counts.
 - **Times are UTC.** The input is local; the page shows both.
-- **Saving does not schedule anything.** The poller runs from GitHub Actions
-  against `main`, so the entry only exists once the diff is read, committed and
+- **Saving does not schedule anything.** The poller runs from a systemd timer
+  on the VM (`deployment/systemd/wwts-igpoller.*`, #44) against `main`, so the entry only exists once the diff is read, committed and
   pushed. Deliberately manual: it is the last gate before something goes public.
 - Photos land in `assets/photos/events/{event_id}/` with `focus.json` and
   `credits.json`; `--athletes` tops up the photo library and builds no post.

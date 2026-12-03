@@ -1,0 +1,52 @@
+[Unit]
+# Scheduled Instagram posts from content_backlog.yaml (#44).
+#
+# Replaces the GitHub Actions poller, which stopped when Actions billing locked
+# (2026-09-22). Its own checkout, venv and .env in /opt/wwts-content, apart from
+# /opt/windsurf-api, so the Meta and R2 credentials never sit in the API's
+# environment.
+#
+# This file is the source of truth. Install by copying it from the checkout
+# (scripts/install_vm_poller.sh does), never by editing the copy in
+# /etc/systemd/system/.
+Description=WWTS Instagram backlog poller
+Documentation=https://github.com/datawithjack/wwts-instagram-content-creation/issues/44
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# oneshot, so two runs can never overlap: a second run while a carousel is still
+# publishing would see the same post as due and publish it again.
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+
+WorkingDirectory=/opt/wwts-content
+# Meta token, R2 keys, API_BASE_URL and HC_PING_IGPOLLER. Mode 600.
+EnvironmentFile=/opt/wwts-content/.env
+
+# pull main -> publish what is due -> commit the state -> push. Exits non-zero
+# when the pull, a publish or the push failed.
+ExecStart=/opt/wwts-content/venv/bin/python /opt/wwts-content/vm_poll.py
+
+# One ping to Healthchecks.io per run, /fail unless the run succeeded. Same
+# pattern as the stats app's timers (#302). ExecStopPost runs after success AND
+# failure. `$$` makes the shell, not systemd, expand the variable. `|| true`: an
+# unreachable Healthchecks must never fail the job.
+ExecStopPost=/bin/sh -c 'if [ -n "$$HC_PING_IGPOLLER" ]; then s=; [ "$$SERVICE_RESULT" = success ] || s=/fail; curl -fsS -m 10 --retry 3 -o /dev/null "$$HC_PING_IGPOLLER$$s"; fi || true'
+
+# A carousel render plus publish takes minutes, and Meta's status check falls back
+# to a blind sleep. Killing a run mid-publish is the one way to post something and
+# never mark it published, so this is generous. oneshot means the timer simply
+# skips ticks while a long run is going.
+TimeoutStartSec=3600
+
+# Accented rider names crash an ascii stdout.
+Environment=PYTHONIOENCODING=utf-8
+Environment=PYTHONUNBUFFERED=1
+
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
