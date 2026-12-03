@@ -29,25 +29,22 @@
     "via": "user"
   },
   "14": {
-    "photographer": "Fish Bowl Diaries",
-    "handle": "@fishbowldiaries",
-    "source_file": "CH26_wv_F293_Fish-Bowl-Diaries-561.jpg",
-    "confirmed": true,
-    "via": "user"
+    "photographer": "",
+    "handle": "",
+    "source_file": "CH26_wv_F293_Fish-Bowl-Diaries-562.jpg",
+    "note": "UNTAGGED - credit unconfirmed"
   },
   "7": {
-    "photographer": "Fish Bowl Diaries",
-    "handle": "@fishbowldiaries",
+    "photographer": "",
+    "handle": "",
     "source_file": "CH26_wv_G209_Fish-Bowl-Diaries-558.jpg",
-    "confirmed": true,
-    "via": "user"
+    "note": "UNTAGGED - credit unconfirmed"
   },
   "10": {
-    "photographer": "Fish Bowl Diaries",
-    "handle": "@fishbowldiaries",
-    "source_file": "CH26_wv_B5_Fish-Bowl-Diaries-272.jpg",
-    "confirmed": true,
-    "via": "user"
+    "photographer": "",
+    "handle": "",
+    "source_file": "CH26_wv_B5_Fish-Bowl-Diaries-495.jpg",
+    "note": "UNTAGGED - credit unconfirmed"
   },
   "11": {
     "photographer": "Fish Bowl Diaries",
@@ -55,5 +52,17 @@
     "source_file": "CH26_wv_POL1111_Fish-Bowl-Diaries-574.jpg",
     "confirmed": true,
     "via": "user"
+  },
+  "95": {
+    "photographer": "",
+    "handle": "",
+    "source_file": "CH26_wv_F181_Fish-Bowl-Diaries-250.jpg",
+    "note": "UNTAGGED - credit unconfirmed"
+  },
+  "10-2": {
+    "photographer": "",
+    "handle": "",
+    "source_file": "CH26_wv_B5_Fish-Bowl-Diaries-204.jpg",
+    "note": "UNTAGGED - credit unconfirmed"
   }
 }
